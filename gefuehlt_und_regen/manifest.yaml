@@ -1,0 +1,10 @@
+---
+id: gefuehlt-und-regen
+name: Gefuehlt und Regen
+summary: Wetter für Kinder
+desc: Zeigt Kindern die gefühlte Temperatur und ob es heute noch regnet, mit Daten aus Home Assistant.
+author: seppkurt
+fileName: gefuehlt_und_regen.star
+packageName: gefuehlt_und_regen
+recommendedInterval: 10
+category: smart-home

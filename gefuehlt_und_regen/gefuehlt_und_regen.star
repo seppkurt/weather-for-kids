@@ -5,6 +5,7 @@ Description: Zeigt Kindern die gefühlte Temperatur und ob es heute noch regnet,
 Author: seppkurt
 """
 
+load("cache.star", "cache")
 load("encoding/json.star", "json")
 load("http.star", "http")
 load("math.star", "math")
@@ -142,24 +143,35 @@ def ha_headers(token):
     return {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
 
 def get_state(url, token, entity_id):
-    res = http.get("%s/api/states/%s" % (url, entity_id), headers = ha_headers(token), ttl_seconds = 300)
+    # Zwischenspeichern über cache.star statt ttl_seconds: ältere Pixlet-Versionen kennen das bei http.get nicht.
+    key = "state %s %s" % (url, entity_id)
+    cached = cache.get(key)
+    if cached != None:
+        return json.decode(cached)
+    res = http.get("%s/api/states/%s" % (url, entity_id), headers = ha_headers(token))
     if res.status_code != 200:
         print("Home Assistant: Status %d für %s" % (res.status_code, entity_id))
         return None
+    cache.set(key, res.body(), ttl_seconds = 300)
     return res.json()
 
 def get_forecast(url, token, entity_id, kind):
+    key = "forecast %s %s %s" % (url, entity_id, kind)
+    cached = cache.get(key)
+    if cached != None:
+        return json.decode(cached)
     res = http.post(
         "%s/api/services/weather/get_forecasts?return_response" % url,
         headers = ha_headers(token),
         body = json.encode({"entity_id": entity_id, "type": kind}),
-        ttl_seconds = 600,
     )
     if res.status_code != 200:
         print("Home Assistant: Status %d für Vorhersage %s" % (res.status_code, kind))
         return []
     response = res.json().get("service_response") or {}
-    return (response.get(entity_id) or {}).get("forecast") or []
+    forecast = (response.get(entity_id) or {}).get("forecast") or []
+    cache.set(key, json.encode(forecast), ttl_seconds = 600)
+    return forecast
 
 # ---------- Gefühlte Temperatur ----------
 
